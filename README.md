@@ -29,7 +29,7 @@ Outputs: `data/demo/exports/*.csv` and `data/demo/warehouse.db` (kept apart from
 Follow [docs/runbook.md](docs/runbook.md): create the SEC project and custom fields, add an API token to `.env` (or Azure Key Vault), optionally seed it with `python -m src.seed_jira`, then run `python -m src.pipeline`.
 
 ## Power BI
-Open the ready-made Power BI project `powerbi/SecurityRiskReport.pbip` (semantic model in TMDL, report in PBIR), or build it step by step with [powerbi/BUILD_GUIDE.md](powerbi/BUILD_GUIDE.md), using [power_query.m](powerbi/power_query.m) and [measures.dax](powerbi/measures.dax). Pages: executive overview, team risk, SLA and data quality.
+Open the ready-made Power BI project `powerbi/SecurityRiskReport.pbip` (semantic model in TMDL, report in PBIR), or build it step by step with [powerbi/BUILD_GUIDE.md](powerbi/BUILD_GUIDE.md), using [power_query.m](powerbi/power_query.m) and [measures.dax](powerbi/measures.dax). Pages: executive overview, findings detail and data quality.
 
 ## Documentation
 - [Technical design](docs/technical_design.md): architecture and design decisions

@@ -1,6 +1,6 @@
 {
   "jira_project_key": "SEC",
-  "jira_user_timezone": "UTC",
+  "jira_user_timezone": "America/La_Paz",
   "page_size": 100,
   "incremental_overlap_minutes": 10,
   "custom_fields": {

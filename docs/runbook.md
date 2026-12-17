@@ -2,12 +2,14 @@
 
 ## One-time setup
 1. **Python 3.11+**: `python -m venv .venv`, activate it, `pip install -r requirements.txt`.
-2. **Jira Cloud (free plan)**: create a site, then a project with key `SEC`.
-3. **Custom fields** (Jira settings > Work items > Fields), added to the SEC screens:
-   `Severity` (select: Critical, High, Medium, Low), `CVSS Score` (number), `Asset` (select),
-   `Asset Criticality` (number), `Finding Source` (select: SAST, DAST, Pentest, Vulnerability Scanner, Bug Bounty),
-   `Owner Team` (select: Payments, Identity, Data, Platform).
+2. **Jira Cloud (free plan)**: create a site and a team-managed space with key `SEC`
+   (an existing space key can be changed in Space settings > Details).
+3. **Custom fields**: in Space settings > Work types > Task, open *Create a field* and add:
+   `Severity` (Dropdown: Critical, High, Medium, Low), `CVSS Score` (Number), `Asset` (Dropdown),
+   `Asset Criticality` (Number), `Finding Source` (Dropdown: SAST, DAST, Pentest, Vulnerability Scanner, Bug Bounty),
+   `Owner Team` (Dropdown: Payments, Identity, Data, Platform). Save changes.
    For `Asset`, add the option values listed in `src/demo_data.py` (ASSETS).
+   Names must match `custom_fields` in `config/settings.json`; the pipeline resolves their ids by name.
 4. **API token**: Atlassian account > Security > API tokens. Set an expiry date.
 5. **Secrets**: copy `.env.example` to `.env` and fill it in, or store the same names in Azure Key Vault
    (`jira-base-url`, `jira-email`, `jira-api-token`) and set only `AZURE_KEY_VAULT_URL` plus the service

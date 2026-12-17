@@ -1,0 +1,7 @@
+expression ExportFolder = "C:\Users\Usuario\Documents\security-risk-reporting-pipeline\data\demo\exports\" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 49214a3e-f677-4d20-bd96-57fd046b6839
+
+	annotation PBI_ResultType = Text
+
+	annotation PBI_NavigationStepName = Navigation
+

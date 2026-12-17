@@ -57,6 +57,10 @@ def make_client(demo: bool):
 
 def run(demo: bool = False, full: bool = False, client=None, root: Path = ROOT) -> dict:
     settings = load_settings()
+    if demo:
+        # Keep synthetic data apart from the real Jira warehouse and exports.
+        settings.update(warehouse_path="data/demo/warehouse.db", export_dir="data/demo/exports",
+                        state_path="data/demo/state/watermark.json")
     state_path = root / settings["state_path"]
     run_id = uuid.uuid4().hex[:12]
     started = datetime.now(timezone.utc)

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "SecurityRiskReport"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "23af49ae-2582-49f6-b81a-8280099306f0"
+  }
+}

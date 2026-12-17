@@ -1,0 +1,30 @@
+model Model
+	culture: es-BO
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: es-BO
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["DevMode"]
+
+annotation PBI_QueryOrder = ["ExportFolder", "fact_finding", "dim_severity", "dim_status", "dim_asset", "dim_team", "dim_date", "dq_results", "etl_runs", "risk_config"]
+
+ref table fact_finding
+ref table dim_severity
+ref table dim_status
+ref table dim_asset
+ref table dim_team
+ref table dim_date
+ref table dq_results
+ref table etl_runs
+ref table risk_config
+
+ref role 'Security Leadership'
+ref role 'Team Lead'
+
+ref cultureInfo es-BO
+

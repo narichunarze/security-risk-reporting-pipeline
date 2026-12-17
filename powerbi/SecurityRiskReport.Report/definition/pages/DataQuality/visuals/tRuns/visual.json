@@ -1,0 +1,102 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "tRuns",
+  "position": {
+    "x": 860,
+    "y": 300,
+    "z": 5000,
+    "height": 400,
+    "width": 400,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "etl_runs"
+                    }
+                  },
+                  "Property": "finished_at"
+                }
+              },
+              "queryRef": "etl_runs.finished_at",
+              "nativeQueryRef": "finished_at"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "etl_runs"
+                    }
+                  },
+                  "Property": "mode"
+                }
+              },
+              "queryRef": "etl_runs.mode",
+              "nativeQueryRef": "mode"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "etl_runs"
+                    }
+                  },
+                  "Property": "extracted"
+                }
+              },
+              "queryRef": "etl_runs.extracted",
+              "nativeQueryRef": "extracted"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "etl_runs"
+                    }
+                  },
+                  "Property": "status"
+                }
+              },
+              "queryRef": "etl_runs.status",
+              "nativeQueryRef": "status"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Pipeline runs'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

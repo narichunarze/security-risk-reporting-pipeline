@@ -1,0 +1,99 @@
+table etl_runs
+	lineageTag: 08405ede-57a1-4510-9126-4f956c4fbf85
+
+	measure 'Last Refresh (UTC)' = LEFT ( SUBSTITUTE ( MAX ( etl_runs[finished_at] ), "T", " " ), 16 )
+		lineageTag: 9198ce15-182d-4110-972a-595fffb85aa0
+
+	measure 'Last Run Status' =
+			VAR lastRun = MAX ( etl_runs[finished_at] )
+			RETURN
+			    CALCULATE ( MAX ( etl_runs[status] ), etl_runs[finished_at] = lastRun )
+		lineageTag: d9a740b4-5bfb-4bfd-8e4c-7ea3bf3b8639
+
+	column run_id
+		dataType: string
+		lineageTag: 306f466e-dc17-48bb-907b-3246bf703fb0
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column mode
+		dataType: string
+		lineageTag: 02c6c680-bc35-4d33-95a1-db0ba8eafbb9
+		summarizeBy: none
+		sourceColumn: mode
+
+		annotation SummarizationSetBy = Automatic
+
+	column started_at
+		dataType: string
+		lineageTag: 5b4c231c-f155-4653-a38c-0110f471c294
+		summarizeBy: none
+		sourceColumn: started_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column finished_at
+		dataType: string
+		lineageTag: 2815c2c9-33d4-4563-a8b0-51fc25896db5
+		summarizeBy: none
+		sourceColumn: finished_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column watermark_from
+		dataType: string
+		lineageTag: 2ed1560c-8145-4485-8974-1a77b869cc4d
+		summarizeBy: none
+		sourceColumn: watermark_from
+
+		annotation SummarizationSetBy = Automatic
+
+	column watermark_to
+		dataType: string
+		lineageTag: b6b62863-7999-4b40-b2f4-3489b22e0c9c
+		summarizeBy: none
+		sourceColumn: watermark_to
+
+		annotation SummarizationSetBy = Automatic
+
+	column extracted
+		dataType: int64
+		formatString: 0
+		lineageTag: 87cce383-791e-4283-8cfa-6197140dc545
+		summarizeBy: none
+		sourceColumn: extracted
+
+		annotation SummarizationSetBy = Automatic
+
+	column upserted
+		dataType: int64
+		formatString: 0
+		lineageTag: 61ace9e1-7dc7-463b-a9af-8075f962f6de
+		summarizeBy: none
+		sourceColumn: upserted
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 13ff8d63-d30d-4c9c-8746-96e7c3152258
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition etl_runs = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ExportFolder & "etl_runs.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Cleaned = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, Table.ColumnNames(Promoted)),
+				    Typed = Table.TransformColumnTypes(Cleaned, {{"run_id", type text}, {"mode", type text}, {"started_at", type text}, {"finished_at", type text}, {"watermark_from", type text}, {"watermark_to", type text}, {"extracted", Int64.Type}, {"upserted", Int64.Type}, {"status", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

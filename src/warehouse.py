@@ -123,7 +123,7 @@ def build_star(conn: sqlite3.Connection, sla_days: dict[str, int], teams_csv: st
         end = resolved or as_of
         days_open = (end - created).days if created else None
         days_overdue = max((end - due).days, 0) if due else 0
-        for d in (created, resolved, due):
+        for d in (created, resolved):  # SLA due dates are not related to dim_date, so they do not extend it
             if d:
                 dates.add(d)
         facts.append((

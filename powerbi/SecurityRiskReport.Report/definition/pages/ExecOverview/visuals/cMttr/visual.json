@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "cMttr",
+  "position": {
+    "x": 950,
+    "y": 20,
+    "z": 3000,
+    "height": 120,
+    "width": 310,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_finding"
+                    }
+                  },
+                  "Property": "MTTR (days)"
+                }
+              },
+              "queryRef": "fact_finding.MTTR (days)",
+              "nativeQueryRef": "MTTR (days)"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'MTTR (days)'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

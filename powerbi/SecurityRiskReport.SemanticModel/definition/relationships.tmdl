@@ -1,0 +1,25 @@
+relationship e03987ff-9745-42d2-bfef-257b24f489e4
+	fromColumn: fact_finding.severity_key
+	toColumn: dim_severity.severity_key
+
+relationship 49264604-182e-415c-8377-61077376c8cb
+	fromColumn: fact_finding.status_key
+	toColumn: dim_status.status_key
+
+relationship 82704ee0-5d47-4e4b-9eae-cde289d794ba
+	fromColumn: fact_finding.asset_key
+	toColumn: dim_asset.asset_key
+
+relationship 5d68a063-dcf3-43eb-a7cc-48eb3de675cb
+	fromColumn: fact_finding.team_key
+	toColumn: dim_team.team_key
+
+relationship 3419fec5-ecb0-479e-b6f8-13945497e460
+	fromColumn: fact_finding.created_date_key
+	toColumn: dim_date.date_key
+
+relationship ad23078a-cd67-49d3-aa87-e01f41e90f07
+	isActive: false
+	fromColumn: fact_finding.resolved_date_key
+	toColumn: dim_date.date_key
+

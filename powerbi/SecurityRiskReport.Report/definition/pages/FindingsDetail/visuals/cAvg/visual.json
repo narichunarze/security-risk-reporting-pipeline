@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "cAvg",
+  "position": {
+    "x": 980,
+    "y": 20,
+    "z": 3000,
+    "height": 120,
+    "width": 280,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_finding"
+                    }
+                  },
+                  "Property": "Avg Risk Score (Open)"
+                }
+              },
+              "queryRef": "fact_finding.Avg Risk Score (Open)",
+              "nativeQueryRef": "Avg Risk Score (Open)"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Avg open risk score'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

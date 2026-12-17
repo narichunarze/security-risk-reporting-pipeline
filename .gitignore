@@ -5,3 +5,8 @@ __pycache__/
 data/
 logs/
 *.pbix.bak
+
+# Power BI local caches and settings
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+powerbi/_to_delete/

@@ -1,0 +1,47 @@
+table risk_config
+	lineageTag: 231dd75c-59c6-44f8-90f1-ec73d3b2c50d
+
+	measure 'Risk Weights Sum' = SUMX ( FILTER ( risk_config, LEFT ( risk_config[parameter], 7 ) = "weight_" ), risk_config[value] )
+		formatString: 0.00
+		lineageTag: d595280a-1cc7-46b6-b2d7-fca3ce0e2582
+
+	measure 'Risk Config Valid' = IF ( ABS ( [Risk Weights Sum] - 1 ) < 0.001, "Scoring config OK", "Check risk weights: they do not sum to 1" )
+		lineageTag: 5b27fcb8-af6c-456c-a9cc-515f89f8f461
+
+	column parameter
+		dataType: string
+		lineageTag: a2801c38-6ae6-4942-8660-ba3002f5c937
+		summarizeBy: none
+		sourceColumn: parameter
+
+		annotation SummarizationSetBy = Automatic
+
+	column value
+		dataType: double
+		lineageTag: 0f24b739-e026-4765-b42b-a1e93c6b2132
+		summarizeBy: none
+		sourceColumn: value
+
+		annotation SummarizationSetBy = Automatic
+
+	column description
+		dataType: string
+		lineageTag: db9dfe32-2c23-44bb-87b6-c37631017809
+		summarizeBy: none
+		sourceColumn: description
+
+		annotation SummarizationSetBy = Automatic
+
+	partition risk_config = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ExportFolder & "risk_config.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Cleaned = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, Table.ColumnNames(Promoted)),
+				    Typed = Table.TransformColumnTypes(Cleaned, {{"parameter", type text}, {"value", type number}, {"description", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

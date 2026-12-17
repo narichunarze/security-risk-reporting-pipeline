@@ -1,0 +1,65 @@
+table dq_results
+	lineageTag: a5489f08-a0c3-49fb-bad0-2b333b3a7ae9
+
+	measure 'Failed DQ Checks (last run)' =
+			VAR lastRunId =
+			    CALCULATE ( MAX ( etl_runs[run_id] ), etl_runs[finished_at] = MAX ( etl_runs[finished_at] ) )
+			RETURN
+			    COALESCE ( CALCULATE ( COUNTROWS ( dq_results ), dq_results[run_id] = lastRunId, dq_results[status] = "FAIL" ), 0 )
+		formatString: 0
+		lineageTag: a1f3d8fc-bcaa-4ca3-8086-c0a927187c1c
+
+	column run_id
+		dataType: string
+		lineageTag: 040d3d27-2b0b-4de2-b5a1-62316ef91f4a
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column check_name
+		dataType: string
+		lineageTag: f718b747-8e49-42e3-90df-b9bd812302fe
+		summarizeBy: none
+		sourceColumn: check_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 52f5a577-cd4a-40b9-a373-8301f9557b89
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column affected_rows
+		dataType: int64
+		formatString: 0
+		lineageTag: 81007ca7-a908-44d3-9aa0-9ed11e68f7f7
+		summarizeBy: none
+		sourceColumn: affected_rows
+
+		annotation SummarizationSetBy = Automatic
+
+	column detail
+		dataType: string
+		lineageTag: ba4360e2-99d2-4933-af01-e6f9fd596642
+		summarizeBy: none
+		sourceColumn: detail
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dq_results = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ExportFolder & "dq_results.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Cleaned = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, Table.ColumnNames(Promoted)),
+				    Typed = Table.TransformColumnTypes(Cleaned, {{"run_id", type text}, {"check_name", type text}, {"status", type text}, {"affected_rows", Int64.Type}, {"detail", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,42 @@
+table dim_status
+	lineageTag: 3a75b5d4-87f0-4f78-bf35-8e13ae30072e
+
+	column status_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: dd6d622e-bde6-4e95-87ca-271843b5b2d0
+		summarizeBy: none
+		sourceColumn: status_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 5a78a9e8-e7b2-493c-be72-6a9823594cc0
+		summarizeBy: none
+		sourceColumn: status
+
+		annotation SummarizationSetBy = Automatic
+
+	column status_category
+		dataType: string
+		lineageTag: 8bf798d4-df3e-44f6-a6ad-9f264631a0cb
+		summarizeBy: none
+		sourceColumn: status_category
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_status = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ExportFolder & "dim_status.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Cleaned = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, Table.ColumnNames(Promoted)),
+				    Typed = Table.TransformColumnTypes(Cleaned, {{"status_key", Int64.Type}, {"status", type text}, {"status_category", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

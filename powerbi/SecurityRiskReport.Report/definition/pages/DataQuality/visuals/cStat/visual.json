@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "cStat",
+  "position": {
+    "x": 440,
+    "y": 20,
+    "z": 1000,
+    "height": 120,
+    "width": 400,
+    "tabOrder": 1000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "etl_runs"
+                    }
+                  },
+                  "Property": "Last Run Status"
+                }
+              },
+              "queryRef": "etl_runs.Last Run Status",
+              "nativeQueryRef": "Last Run Status"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Last run status'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

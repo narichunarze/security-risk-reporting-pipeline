@@ -1,0 +1,52 @@
+table dim_severity
+	lineageTag: fe121dfc-e1c5-48ef-996b-c4b1c226cfe1
+
+	column severity_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 9d4f99eb-d4f5-4203-8b24-d23fd5e5e2de
+		summarizeBy: none
+		sourceColumn: severity_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column severity
+		dataType: string
+		lineageTag: 54a62b07-e0e9-4ddd-8ecf-127cf13c0417
+		summarizeBy: none
+		sourceColumn: severity
+
+		annotation SummarizationSetBy = Automatic
+
+	column severity_rank
+		dataType: int64
+		formatString: 0
+		lineageTag: 3b40bf87-a26a-465b-b259-0b243d22a637
+		summarizeBy: none
+		sourceColumn: severity_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	column sla_days
+		dataType: int64
+		formatString: 0
+		lineageTag: ecd3c448-d255-476c-ba65-f1b8f964f168
+		summarizeBy: none
+		sourceColumn: sla_days
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_severity = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ExportFolder & "dim_severity.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Cleaned = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, Table.ColumnNames(Promoted)),
+				    Typed = Table.TransformColumnTypes(Cleaned, {{"severity_key", Int64.Type}, {"severity", type text}, {"severity_rank", Int64.Type}, {"sla_days", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

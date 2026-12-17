@@ -1,0 +1,7 @@
+role 'Team Lead'
+	modelPermission: read
+
+	tablePermission dim_team = [team_lead_email] = USERPRINCIPALNAME()
+
+	annotation PBI_Id = 858c4268ec1240998e1160a61c8f7faa
+

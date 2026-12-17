@@ -1,0 +1,5 @@
+role 'Security Leadership'
+	modelPermission: read
+
+	annotation PBI_Id = 1fd680e9baab4cb7b34dbab887cdd303
+

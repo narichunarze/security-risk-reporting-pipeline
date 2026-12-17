@@ -1,0 +1,246 @@
+table fact_finding
+	lineageTag: 2411d6ad-9fa8-4cfe-997e-05425235e495
+
+	measure 'Open Findings' = CALCULATE ( COUNTROWS ( fact_finding ), fact_finding[is_open] = 1 )
+		formatString: 0
+		lineageTag: 978d5153-781c-47be-bea3-8ff68f46207a
+
+	measure 'Open Critical Risk' = CALCULATE ( [Open Findings], fact_finding[Risk Band] = "Critical" )
+		formatString: 0
+		lineageTag: 7383a5a8-c0c6-466f-a1a1-3ec876e229e4
+
+	measure 'Avg Risk Score (Open)' = CALCULATE ( AVERAGE ( fact_finding[Risk Score] ), fact_finding[is_open] = 1 )
+		formatString: 0.0
+		lineageTag: 5195a692-c580-4995-8c03-68402aadacac
+
+	measure 'Open SLA Breaches' = CALCULATE ( [Open Findings], fact_finding[sla_breached] = 1 )
+		formatString: 0
+		lineageTag: 71ac07c6-9f97-4ae2-8c29-019942338d1e
+
+	measure 'SLA Compliance %' = DIVIDE ( CALCULATE ( COUNTROWS ( fact_finding ), fact_finding[sla_breached] = 0 ), COUNTROWS ( fact_finding ) )
+		formatString: 0.0%;-0.0%;0.0%
+		lineageTag: fb14d628-3159-4aad-b740-29d294410236
+
+	measure 'Findings Created' = COUNTROWS ( fact_finding )
+		formatString: 0
+		lineageTag: 5272a4df-8b75-4536-be74-a0e4ca6039b8
+
+	measure 'Findings Resolved' = CALCULATE ( COUNTROWS ( fact_finding ), USERELATIONSHIP ( dim_date[date_key], fact_finding[resolved_date_key] ) )
+		formatString: 0
+		lineageTag: 94446f95-edb8-493c-b449-3ab9aa720a20
+
+	measure 'MTTR (days)' = CALCULATE ( AVERAGE ( fact_finding[resolution_days] ), USERELATIONSHIP ( dim_date[date_key], fact_finding[resolved_date_key] ) )
+		formatString: 0.0
+		lineageTag: 83c3ff36-3869-41d4-86c6-c4ba327304df
+
+	measure 'Open Backlog (as of date)' =
+			VAR asOf = MAX ( dim_date[date_key] )
+			RETURN
+			    CALCULATE (
+			        COUNTROWS ( fact_finding ),
+			        REMOVEFILTERS ( dim_date ),
+			        fact_finding[created_date_key] <= asOf,
+			        OR ( ISBLANK ( fact_finding[resolved_date_key] ), fact_finding[resolved_date_key] > asOf )
+			    )
+		formatString: 0
+		lineageTag: 085ce603-7035-45d8-9909-bf076de1a0f7
+
+	column issue_key
+		dataType: string
+		lineageTag: 45addfc1-532d-4100-b960-30307d051c7d
+		summarizeBy: none
+		sourceColumn: issue_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column summary
+		dataType: string
+		lineageTag: 91eaa54d-12ce-4e72-9760-daa8e7a44eb7
+		summarizeBy: none
+		sourceColumn: summary
+
+		annotation SummarizationSetBy = Automatic
+
+	column finding_source
+		dataType: string
+		lineageTag: 71acf10a-848d-413f-8e7f-4e106724107e
+		summarizeBy: none
+		sourceColumn: finding_source
+
+		annotation SummarizationSetBy = Automatic
+
+	column cvss_score
+		dataType: double
+		lineageTag: 6b57022b-f34a-43ca-a92f-b8922487b3d9
+		summarizeBy: none
+		sourceColumn: cvss_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column severity_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 398069d3-d541-4bb4-91c0-f903f52e7399
+		summarizeBy: none
+		sourceColumn: severity_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column status_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: b76c0584-7bb7-41db-9575-3e82ae3a4696
+		summarizeBy: none
+		sourceColumn: status_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column asset_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 78b429ae-b4d8-4f48-9022-4b8b3a83a92c
+		summarizeBy: none
+		sourceColumn: asset_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column team_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: ba2c7ff4-63e3-404b-9ad8-5f5d2a51597d
+		summarizeBy: none
+		sourceColumn: team_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column created_date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 07186bdf-bcb9-4d6c-a9fd-a2ba0ebcc7c8
+		summarizeBy: none
+		sourceColumn: created_date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column resolved_date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6c750365-e59f-42ab-ad39-98ed30635387
+		summarizeBy: none
+		sourceColumn: resolved_date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column sla_due_date_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 84dede55-e723-4b58-8ad2-fad3d6fc6dcd
+		summarizeBy: none
+		sourceColumn: sla_due_date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_open
+		dataType: int64
+		formatString: 0
+		lineageTag: f85e3c9a-7c5d-40db-a67a-13c7d45b6da7
+		summarizeBy: none
+		sourceColumn: is_open
+
+		annotation SummarizationSetBy = Automatic
+
+	column days_open
+		dataType: int64
+		formatString: 0
+		lineageTag: 317cbaf8-f2b6-4e8d-8474-b54d8fe283b9
+		summarizeBy: none
+		sourceColumn: days_open
+
+		annotation SummarizationSetBy = Automatic
+
+	column days_overdue
+		dataType: int64
+		formatString: 0
+		lineageTag: 74ccf287-2abd-4fc3-8fc8-398946c53bd5
+		summarizeBy: none
+		sourceColumn: days_overdue
+
+		annotation SummarizationSetBy = Automatic
+
+	column sla_breached
+		dataType: int64
+		formatString: 0
+		lineageTag: 487ca5d7-0296-4a21-9949-0defa86064d8
+		summarizeBy: none
+		sourceColumn: sla_breached
+
+		annotation SummarizationSetBy = Automatic
+
+	column resolution_days
+		dataType: int64
+		formatString: 0
+		lineageTag: f79ff2f7-4180-4713-8e2f-32a6f5c3e452
+		summarizeBy: none
+		sourceColumn: resolution_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Risk Score' =
+			VAR wSev = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "weight_severity" )
+			VAR wCvss = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "weight_cvss" )
+			VAR wAsset = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "weight_asset_criticality" )
+			VAR wSla = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "weight_sla_overdue" )
+			VAR capDays = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "overdue_cap_days" )
+			VAR sevComponent = DIVIDE ( RELATED ( dim_severity[severity_rank] ), 4 )
+			VAR cvssComponent = DIVIDE ( MIN ( COALESCE ( fact_finding[cvss_score], 0 ), 10 ), 10 )
+			VAR assetComponent = DIVIDE ( COALESCE ( RELATED ( dim_asset[asset_criticality] ), 0 ), 5 )
+			VAR slaComponent = MIN ( 1, DIVIDE ( fact_finding[days_overdue], capDays ) )
+			RETURN
+			    ROUND ( 100 * ( wSev * sevComponent + wCvss * cvssComponent + wAsset * assetComponent + wSla * slaComponent ), 1 )
+		formatString: 0.0
+		lineageTag: 51650cf0-d025-469c-988d-ef2995f2bff8
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Risk Band Order' =
+			VAR s = fact_finding[Risk Score]
+			VAR tCrit = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "threshold_critical" )
+			VAR tHigh = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "threshold_high" )
+			VAR tMed = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "threshold_medium" )
+			RETURN
+			    SWITCH ( TRUE (), s >= tCrit, 1, s >= tHigh, 2, s >= tMed, 3, 4 )
+		isHidden
+		formatString: 0
+		lineageTag: 05cc9174-1413-4899-aed1-55389ddc3066
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Risk Band' = SWITCH ( fact_finding[Risk Band Order], 1, "Critical", 2, "High", 3, "Medium", "Low" )
+		lineageTag: 4d9486a5-3f1a-4043-9025-c27d144c0b47
+		summarizeBy: none
+		sortByColumn: 'Risk Band Order'
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_finding = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ExportFolder & "fact_finding.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Cleaned = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, Table.ColumnNames(Promoted)),
+				    Typed = Table.TransformColumnTypes(Cleaned, {{"issue_key", type text}, {"summary", type text}, {"finding_source", type text}, {"cvss_score", type number}, {"severity_key", Int64.Type}, {"status_key", Int64.Type}, {"asset_key", Int64.Type}, {"team_key", Int64.Type}, {"created_date_key", Int64.Type}, {"resolved_date_key", Int64.Type}, {"sla_due_date_key", Int64.Type}, {"is_open", Int64.Type}, {"days_open", Int64.Type}, {"days_overdue", Int64.Type}, {"sla_breached", Int64.Type}, {"resolution_days", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

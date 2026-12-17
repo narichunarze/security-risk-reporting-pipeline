@@ -1,0 +1,42 @@
+table dim_team
+	lineageTag: e39c52e1-2b06-4299-881e-eb0c2db0276d
+
+	column team_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 6474f45d-bf38-480f-8e22-20d46bbee05c
+		summarizeBy: none
+		sourceColumn: team_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column owner_team
+		dataType: string
+		lineageTag: 1ab99008-cdd3-40ed-bee0-c542de79a466
+		summarizeBy: none
+		sourceColumn: owner_team
+
+		annotation SummarizationSetBy = Automatic
+
+	column team_lead_email
+		dataType: string
+		lineageTag: 4d272786-8936-42f2-a8d4-9ff09153de0e
+		summarizeBy: none
+		sourceColumn: team_lead_email
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_team = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ExportFolder & "dim_team.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Cleaned = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, Table.ColumnNames(Promoted)),
+				    Typed = Table.TransformColumnTypes(Cleaned, {{"team_key", Int64.Type}, {"owner_team", type text}, {"team_lead_email", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

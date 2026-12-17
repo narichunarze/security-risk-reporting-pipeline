@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "cCfg",
+  "position": {
+    "x": 860,
+    "y": 160,
+    "z": 4000,
+    "height": 120,
+    "width": 400,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "risk_config"
+                    }
+                  },
+                  "Property": "Risk Config Valid"
+                }
+              },
+              "queryRef": "risk_config.Risk Config Valid",
+              "nativeQueryRef": "Risk Config Valid"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Risk scoring config'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

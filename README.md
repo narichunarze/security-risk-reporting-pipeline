@@ -4,6 +4,8 @@ Automated reporting for security findings tracked in Jira Cloud: a Python pipeli
 
 All data in this repository is fictitious.
 
+![Executive overview page of the Power BI report (demo data)](docs/screenshots/executive_overview.png)
+
 ## What it does
 - **Extracts** findings with JQL through `POST /rest/api/3/search/jql`, following `nextPageToken` pagination, with retries, exponential backoff, `Retry-After` handling, a guard against pagination loops, and structured logging.
 - **Loads incrementally** using an `updated` watermark with an overlap window and idempotent upserts.
@@ -21,13 +23,13 @@ python -m src.pipeline --demo      # full load of 240 synthetic findings
 python -m src.pipeline --demo      # second run is incremental
 python -m pytest -q
 ```
-Outputs: `data/exports/*.csv`, `data/warehouse.db`, `logs/pipeline.log`. The demo data contains planted defects (a duplicate, missing fields, an invalid CVSS) so the data quality checks have something to report.
+Outputs: `data/demo/exports/*.csv` and `data/demo/warehouse.db` (kept apart from real Jira data in `data/exports/`), plus `logs/pipeline.log`. The demo data contains planted defects (a duplicate, missing fields, an invalid CVSS) so the data quality checks have something to report.
 
 ## Run against Jira Cloud
 Follow [docs/runbook.md](docs/runbook.md): create the SEC project and custom fields, add an API token to `.env` (or Azure Key Vault), optionally seed it with `python -m src.seed_jira`, then run `python -m src.pipeline`.
 
 ## Power BI
-Build the report with [powerbi/BUILD_GUIDE.md](powerbi/BUILD_GUIDE.md), using [power_query.m](powerbi/power_query.m) and [measures.dax](powerbi/measures.dax). Pages: executive overview, team risk, SLA and data quality.
+Open the ready-made Power BI project `powerbi/SecurityRiskReport.pbip` (semantic model in TMDL, report in PBIR), or build it step by step with [powerbi/BUILD_GUIDE.md](powerbi/BUILD_GUIDE.md), using [power_query.m](powerbi/power_query.m) and [measures.dax](powerbi/measures.dax). Pages: executive overview, team risk, SLA and data quality.
 
 ## Documentation
 - [Technical design](docs/technical_design.md): architecture and design decisions

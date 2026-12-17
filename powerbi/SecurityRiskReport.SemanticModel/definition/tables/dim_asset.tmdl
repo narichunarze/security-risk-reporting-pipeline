@@ -1,0 +1,43 @@
+table dim_asset
+	lineageTag: e6a40a84-da12-4033-a201-6cd9eae013a3
+
+	column asset_key
+		dataType: int64
+		isHidden
+		formatString: 0
+		lineageTag: 94e641ec-34fb-4e62-abe7-748226fd38e6
+		summarizeBy: none
+		sourceColumn: asset_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column asset
+		dataType: string
+		lineageTag: fded7bdb-bc07-46c9-8b3d-9f4bcf5ddc9a
+		summarizeBy: none
+		sourceColumn: asset
+
+		annotation SummarizationSetBy = Automatic
+
+	column asset_criticality
+		dataType: int64
+		formatString: 0
+		lineageTag: 7ed82d0f-38bb-42d4-9ca7-7583dde269d3
+		summarizeBy: none
+		sourceColumn: asset_criticality
+
+		annotation SummarizationSetBy = Automatic
+
+	partition dim_asset = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ExportFolder & "dim_asset.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Cleaned = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, Table.ColumnNames(Promoted)),
+				    Typed = Table.TransformColumnTypes(Cleaned, {{"asset_key", Int64.Type}, {"asset", type text}, {"asset_criticality", Int64.Type}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,23 @@
+{
+  "jira_project_key": "SEC",
+  "jira_user_timezone": "UTC",
+  "page_size": 100,
+  "incremental_overlap_minutes": 10,
+  "custom_fields": {
+    "severity": "Severity",
+    "cvss_score": "CVSS Score",
+    "asset": "Asset",
+    "asset_criticality": "Asset Criticality",
+    "finding_source": "Finding Source",
+    "owner_team": "Owner Team"
+  },
+  "sla_days_by_severity": {
+    "Critical": 7,
+    "High": 30,
+    "Medium": 60,
+    "Low": 90
+  },
+  "warehouse_path": "data/warehouse.db",
+  "export_dir": "data/exports",
+  "state_path": "data/state/watermark.json"
+}

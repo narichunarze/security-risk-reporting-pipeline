@@ -1,0 +1,5 @@
+requests>=2.31
+pytest>=8.0
+# Optional: read secrets from Azure Key Vault
+# azure-identity>=1.17
+# azure-keyvault-secrets>=4.8

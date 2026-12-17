@@ -1,0 +1,120 @@
+// =====================================================================
+// Security Risk Reporting - DAX
+// Tables: fact_finding, dim_severity, dim_status, dim_asset, dim_team,
+//         dim_date, dq_results, etl_runs, risk_config
+// =====================================================================
+
+// ---------------------------------------------------------------------
+// 1. Calculated columns on fact_finding (configurable risk scoring)
+//    Weights and thresholds come from risk_config.csv, so the scoring
+//    model changes with a config edit + refresh, not a model change.
+// ---------------------------------------------------------------------
+
+Risk Score =
+VAR wSev   = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "weight_severity" )
+VAR wCvss  = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "weight_cvss" )
+VAR wAsset = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "weight_asset_criticality" )
+VAR wSla   = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "weight_sla_overdue" )
+VAR capDays = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "overdue_cap_days" )
+VAR sevComponent   = DIVIDE ( RELATED ( dim_severity[severity_rank] ), 4 )
+VAR cvssComponent  = DIVIDE ( COALESCE ( fact_finding[cvss_score], 0 ), 10 )
+VAR assetComponent = DIVIDE ( COALESCE ( RELATED ( dim_asset[asset_criticality] ), 0 ), 5 )
+VAR slaComponent   = MIN ( 1, DIVIDE ( fact_finding[days_overdue], capDays ) )
+RETURN
+    ROUND ( 100 * ( wSev * sevComponent + wCvss * cvssComponent
+                  + wAsset * assetComponent + wSla * slaComponent ), 1 )
+
+Risk Band =
+VAR tCrit = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "threshold_critical" )
+VAR tHigh = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "threshold_high" )
+VAR tMed  = LOOKUPVALUE ( risk_config[value], risk_config[parameter], "threshold_medium" )
+RETURN
+    SWITCH (
+        TRUE (),
+        fact_finding[Risk Score] >= tCrit, "Critical",
+        fact_finding[Risk Score] >= tHigh, "High",
+        fact_finding[Risk Score] >= tMed,  "Medium",
+        "Low"
+    )
+
+Risk Band Order =
+SWITCH ( fact_finding[Risk Band], "Critical", 1, "High", 2, "Medium", 3, 4 )
+
+// ---------------------------------------------------------------------
+// 2. Measures (store in a dedicated _Measures table)
+// ---------------------------------------------------------------------
+
+Open Findings =
+CALCULATE ( COUNTROWS ( fact_finding ), fact_finding[is_open] = 1 )
+
+Open Critical Risk =
+CALCULATE ( [Open Findings], fact_finding[Risk Band] = "Critical" )
+
+Avg Risk Score (Open) =
+CALCULATE ( AVERAGE ( fact_finding[Risk Score] ), fact_finding[is_open] = 1 )
+
+Open SLA Breaches =
+CALCULATE ( [Open Findings], fact_finding[sla_breached] = 1 )
+
+SLA Compliance % =
+// Share of all findings (open or closed) that stayed within their remediation SLA.
+DIVIDE (
+    CALCULATE ( COUNTROWS ( fact_finding ), fact_finding[sla_breached] = 0 ),
+    COUNTROWS ( fact_finding )
+)
+
+Findings Created =
+COUNTROWS ( fact_finding )   // dim_date[date_key] -> fact_finding[created_date_key] is the active relationship
+
+Findings Resolved =
+CALCULATE (
+    COUNTROWS ( fact_finding ),
+    USERELATIONSHIP ( dim_date[date_key], fact_finding[resolved_date_key] )
+)
+
+MTTR (days) =
+CALCULATE (
+    AVERAGE ( fact_finding[resolution_days] ),
+    USERELATIONSHIP ( dim_date[date_key], fact_finding[resolved_date_key] )
+)
+
+Open Backlog (as of date) =
+// Findings created on or before the selected date and not yet resolved at that date.
+VAR asOf = MAX ( dim_date[date_key] )
+RETURN
+    CALCULATE (
+        COUNTROWS ( fact_finding ),
+        REMOVEFILTERS ( dim_date ),
+        fact_finding[created_date_key] <= asOf,
+        OR ( ISBLANK ( fact_finding[resolved_date_key] ), fact_finding[resolved_date_key] > asOf )
+    )
+
+Risk Weights Sum =
+// Validation: the four weights should add up to 1. Show a warning card when they do not.
+SUMX (
+    FILTER ( risk_config, LEFT ( risk_config[parameter], 7 ) = "weight_" ),
+    risk_config[value]
+)
+
+Risk Config Valid =
+IF ( ABS ( [Risk Weights Sum] - 1 ) < 0.001, "Scoring config OK", "Check risk weights: they do not sum to 1" )
+
+Last Refresh (UTC) =
+MAX ( etl_runs[finished_at] )
+
+Last Run Status =
+VAR lastRun = MAX ( etl_runs[finished_at] )
+RETURN CALCULATE ( MAX ( etl_runs[status] ), etl_runs[finished_at] = lastRun )
+
+Failed DQ Checks (last run) =
+VAR lastRunId =
+    CALCULATE ( MAX ( etl_runs[run_id] ), etl_runs[finished_at] = MAX ( etl_runs[finished_at] ) )
+RETURN
+    CALCULATE ( COUNTROWS ( dq_results ), dq_results[run_id] = lastRunId, dq_results[status] = "FAIL" )
+
+// ---------------------------------------------------------------------
+// 3. Row-level security (Modeling > Manage roles)
+// ---------------------------------------------------------------------
+// Role "Team Lead"   -> table dim_team, filter:
+//     [team_lead_email] = USERPRINCIPALNAME ()
+// Role "Security Leadership" -> no filter (sees all teams)

@@ -1,0 +1,9 @@
+parameter,value,description
+weight_severity,0.40,Weight of the severity component (0-1)
+weight_cvss,0.25,Weight of the CVSS base score component (0-1)
+weight_asset_criticality,0.20,Weight of the affected asset's business criticality (0-1)
+weight_sla_overdue,0.15,Weight of SLA overdue days (0-1)
+threshold_critical,80,Risk score at or above this value is Critical
+threshold_high,60,Risk score at or above this value is High
+threshold_medium,35,Risk score at or above this value is Medium
+overdue_cap_days,60,Overdue days at which the SLA component reaches its maximum

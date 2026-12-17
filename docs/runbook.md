@@ -1,0 +1,49 @@
+# Operational runbook
+
+## One-time setup
+1. **Python 3.11+**: `python -m venv .venv`, activate it, `pip install -r requirements.txt`.
+2. **Jira Cloud (free plan)**: create a site, then a project with key `SEC`.
+3. **Custom fields** (Jira settings > Work items > Fields), added to the SEC screens:
+   `Severity` (select: Critical, High, Medium, Low), `CVSS Score` (number), `Asset` (select),
+   `Asset Criticality` (number), `Finding Source` (select: SAST, DAST, Pentest, Vulnerability Scanner, Bug Bounty),
+   `Owner Team` (select: Payments, Identity, Data, Platform).
+   For `Asset`, add the option values listed in `src/demo_data.py` (ASSETS).
+4. **API token**: Atlassian account > Security > API tokens. Set an expiry date.
+5. **Secrets**: copy `.env.example` to `.env` and fill it in, or store the same names in Azure Key Vault
+   (`jira-base-url`, `jira-email`, `jira-api-token`) and set only `AZURE_KEY_VAULT_URL` plus the service
+   principal variables. Never commit `.env`.
+6. **Time zone**: set `jira_user_timezone` in `config/settings.json` to the API user's Atlassian profile
+   time zone, because JQL dates are read in that zone.
+7. **Seed data** (optional): `python -m src.seed_jira --count 120`, then move some work items to In Progress / Done.
+
+## Daily operation
+| Task | Command |
+|---|---|
+| Incremental run | `python -m src.pipeline` |
+| Full reload | `python -m src.pipeline --full` |
+| Demo without Jira | `python -m src.pipeline --demo` |
+| Tests | `python -m pytest -q` |
+
+Schedule the incremental run with Windows Task Scheduler or cron (for example every 6 hours), then refresh the Power BI dataset.
+
+Each run writes `logs/pipeline.log`, one row in `etl_runs` and one row per check in `dq_results`.
+
+## Troubleshooting
+| Symptom | Likely cause | Action |
+|---|---|---|
+| `Authentication/authorization failed (401)` | Expired or wrong API token, wrong email | Create a new token, update `.env` or Key Vault, rerun. |
+| `403` | API user cannot browse the SEC project | Grant Browse Projects to the API user. |
+| `HTTP 429 ... retrying` in the log | Jira rate limit | No action; the client waits for `Retry-After`. If it persists, run less often or lower `page_size`. |
+| `nextPageToken repeated` / `repeated already-seen issues` warning | Known Jira pagination issue | Data already read is kept. Run `--full` once to confirm the count; check `reconciliation_source_vs_warehouse`. |
+| `Custom fields not found in Jira` | A field was renamed or deleted | Restore the field name or update `custom_fields` in settings. |
+| Run status `FAILED_DQ` | A FAIL check in `dq_results` | Open the Data quality page, fix the listed Jira work items at the source, rerun. |
+| Reconciliation FAIL | Deleted issues, or missed updates | Run `--full`. Jira's count is approximate, so a 1% gap is tolerated. |
+
+## Recovery
+- Reset incremental state: delete `data/state/watermark.json` (next run is a full load).
+- Rebuild everything: delete `data/warehouse.db` and run `--full`. Staging is the only stateful table; the star schema is rebuilt every run.
+
+## Security notes
+- Use a dedicated read-only Jira account for the pipeline in production.
+- Rotate the API token before its expiry; Key Vault keeps the old versions.
+- Exports contain internal vulnerability details: store them in a restricted folder and apply RLS in Power BI.

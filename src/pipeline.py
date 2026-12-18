@@ -1,4 +1,5 @@
-"""End-to-end run: extract (incremental) -> quality checks -> load -> star schema -> CSV export.
+"""End-to-end run: extract Jira findings (incremental) and Confluence risk exceptions -> quality
+checks -> load -> star schema -> CSV export.
 
 Usage:
     python -m src.pipeline --demo            # synthetic data, no Jira account needed
@@ -16,6 +17,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import quality, warehouse
+from .exceptions import normalize_exception
 from .transform import fields_to_request, normalize_issue
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -55,7 +57,35 @@ def make_client(demo: bool):
     return JiraClient(get_secret("JIRA_BASE_URL"), get_secret("JIRA_EMAIL"), get_secret("JIRA_API_TOKEN"))
 
 
-def run(demo: bool = False, full: bool = False, client=None, root: Path = ROOT) -> dict:
+def make_confluence_client(demo: bool):
+    if demo:
+        from .demo_data import DemoConfluenceClient
+        return DemoConfluenceClient()
+    from .confluence_client import ConfluenceClient
+    from .secrets_provider import get_secret
+    return ConfluenceClient(get_secret("JIRA_BASE_URL"), get_secret("JIRA_EMAIL"), get_secret("JIRA_API_TOKEN"))
+
+
+def load_exceptions(conn, settings: dict, confluence_client, demo: bool) -> tuple[list[dict], list[tuple]]:
+    """Read risk-exception pages from Confluence. A failure here is reported, not fatal."""
+    space = settings.get("confluence_space_key")
+    if not space:
+        return [], []
+    try:
+        client = confluence_client or make_confluence_client(demo)
+        base = "" if demo else getattr(client, "base_url", "")
+        pages = list(client.pages(space, page_size=settings.get("confluence_page_size", 25)))
+    except Exception as exc:  # network, auth or missing space
+        log.error("Confluence extraction failed: %s", exc)
+        return [], [("confluence_extraction", "FAIL", 0, str(exc)[:200])]
+    records = [r for r in (normalize_exception(p, settings["exception_properties"], base) for p in pages) if r]
+    log.info("Confluence: %d pages read, %d risk exceptions found", len(pages), len(records))
+    known = {k for (k,) in conn.execute("SELECT issue_key FROM stg_findings")}
+    return records, quality.check_exceptions(records, known)
+
+
+def run(demo: bool = False, full: bool = False, client=None, root: Path = ROOT,
+        confluence_client=None) -> dict:
     settings = load_settings()
     if demo:
         # Keep synthetic data apart from the real Jira warehouse and exports.
@@ -92,9 +122,12 @@ def run(demo: bool = False, full: bool = False, client=None, root: Path = ROOT) 
     records, dq = quality.check_batch(records)
     upserted = warehouse.upsert_findings(conn, records)
     dq.append(quality.reconcile(conn, client.approximate_count(project_jql)))
+    exceptions, exception_dq = load_exceptions(conn, settings, confluence_client, demo)
+    dq.extend(exception_dq)
     quality.save_results(conn, run_id, dq)
 
     warehouse.build_star(conn, settings["sla_days_by_severity"], str(root / "config" / "teams.csv"))
+    warehouse.build_exceptions(conn, exceptions)
 
     new_watermark = max((r["updated_at"] for r in records if r["updated_at"]), default=watermark)
     if new_watermark:
@@ -112,7 +145,8 @@ def run(demo: bool = False, full: bool = False, client=None, root: Path = ROOT) 
     log.info("Run %s finished: extracted=%d upserted=%d status=%s exports=%d files",
              run_id, len(raw), upserted, status, len(paths) + 1)
     conn.close()
-    return {"run_id": run_id, "mode": mode, "extracted": len(raw), "upserted": upserted, "status": status}
+    return {"run_id": run_id, "mode": mode, "extracted": len(raw), "upserted": upserted,
+            "exceptions": len(exceptions), "status": status}
 
 
 def main() -> None:

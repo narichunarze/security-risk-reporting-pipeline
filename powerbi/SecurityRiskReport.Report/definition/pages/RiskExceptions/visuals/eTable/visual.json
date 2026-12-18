@@ -1,0 +1,144 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "eTable",
+  "position": {
+    "x": 500,
+    "y": 160,
+    "z": 5000,
+    "height": 540,
+    "width": 760,
+    "tabOrder": 5000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_exception"
+                    }
+                  },
+                  "Property": "issue_key"
+                }
+              },
+              "queryRef": "fact_exception.issue_key",
+              "nativeQueryRef": "issue_key"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_exception"
+                    }
+                  },
+                  "Property": "owner_team"
+                }
+              },
+              "queryRef": "fact_exception.owner_team",
+              "nativeQueryRef": "owner_team"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_exception"
+                    }
+                  },
+                  "Property": "approval"
+                }
+              },
+              "queryRef": "fact_exception.approval",
+              "nativeQueryRef": "approval"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_exception"
+                    }
+                  },
+                  "Property": "expires_on"
+                }
+              },
+              "queryRef": "fact_exception.expires_on",
+              "nativeQueryRef": "expires_on"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_exception"
+                    }
+                  },
+                  "Property": "days_to_expiry"
+                }
+              },
+              "queryRef": "fact_exception.days_to_expiry",
+              "nativeQueryRef": "days_to_expiry"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_exception"
+                    }
+                  },
+                  "Property": "exception_status"
+                }
+              },
+              "queryRef": "fact_exception.exception_status",
+              "nativeQueryRef": "exception_status"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_exception"
+                    }
+                  },
+                  "Property": "title"
+                }
+              },
+              "queryRef": "fact_exception.title",
+              "nativeQueryRef": "title"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Risk exceptions from Confluence'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

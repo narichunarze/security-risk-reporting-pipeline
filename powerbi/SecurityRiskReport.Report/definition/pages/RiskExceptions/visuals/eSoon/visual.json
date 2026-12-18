@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "eSoon",
+  "position": {
+    "x": 950,
+    "y": 20,
+    "z": 3000,
+    "height": 120,
+    "width": 310,
+    "tabOrder": 3000
+  },
+  "visual": {
+    "visualType": "card",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "fact_exception"
+                    }
+                  },
+                  "Property": "Exceptions Expiring in 30 Days"
+                }
+              },
+              "queryRef": "fact_exception.Exceptions Expiring in 30 Days",
+              "nativeQueryRef": "Exceptions Expiring in 30 Days"
+            }
+          ]
+        }
+      }
+    },
+    "drillFilterOtherVisuals": true,
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Expiring in 30 days'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

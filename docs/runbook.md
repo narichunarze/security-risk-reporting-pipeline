@@ -10,13 +10,18 @@
    `Owner Team` (Dropdown: Payments, Identity, Data, Platform). Save changes.
    For `Asset`, add the option values listed in `src/demo_data.py` (ASSETS).
    Names must match `custom_fields` in `config/settings.json`; the pipeline resolves their ids by name.
-4. **API token**: Atlassian account > Security > API tokens. Set an expiry date.
-5. **Secrets**: copy `.env.example` to `.env` and fill it in, or store the same names in Azure Key Vault
+4. **Confluence**: on the same site, add Confluence (Free plan) and create a space with key `SECEX`
+   (`confluence_space_key` in settings). Exception pages need a Page Properties table with the rows
+   Finding, Owner Team, Expires (yyyy-mm-dd), Approval (Approved / Pending / Rejected) and Approver.
+   The same API token works for Jira and Confluence.
+5. **API token**: Atlassian account > Security > API tokens. Set an expiry date.
+6. **Secrets**: copy `.env.example` to `.env` and fill it in, or store the same names in Azure Key Vault
    (`jira-base-url`, `jira-email`, `jira-api-token`) and set only `AZURE_KEY_VAULT_URL` plus the service
    principal variables. Never commit `.env`.
-6. **Time zone**: set `jira_user_timezone` in `config/settings.json` to the API user's Atlassian profile
+7. **Time zone**: set `jira_user_timezone` in `config/settings.json` to the API user's Atlassian profile
    time zone, because JQL dates are read in that zone.
-7. **Seed data** (optional): `python -m src.seed_jira --count 120`, then move some work items to In Progress / Done.
+8. **Seed data** (optional): `python -m src.seed_jira --count 120`, move some work items to In Progress / Done,
+   then `python -m src.seed_confluence` to create exception pages for some open findings.
 
 ## Daily operation
 | Task | Command |
@@ -38,6 +43,8 @@ Each run writes `logs/pipeline.log`, one row in `etl_runs` and one row per check
 | `HTTP 429 ... retrying` in the log | Jira rate limit | No action; the client waits for `Retry-After`. If it persists, run less often or lower `page_size`. |
 | `nextPageToken repeated` / `repeated already-seen issues` warning | Known Jira pagination issue | Data already read is kept. Run `--full` once to confirm the count; check `reconciliation_source_vs_warehouse`. |
 | `Custom fields not found in Jira` | A field was renamed or deleted | Restore the field name or update `custom_fields` in settings. |
+| `confluence_extraction` FAIL | Confluence not enabled, wrong space key, or the API user cannot view the space | Check `confluence_space_key` and space permissions; the Jira part of the run still completes. |
+| `exception_unknown_finding` FAIL | An exception page names a finding key that is not in Jira | Fix the Finding property on the page listed in the check detail. |
 | Run status `FAILED_DQ` | A FAIL check in `dq_results` | Open the Data quality page, fix the listed Jira work items at the source, rerun. |
 | Reconciliation FAIL | Deleted issues, or missed updates | Run `--full`. Jira's count is approximate, so a 1% gap is tolerated. |
 

@@ -118,3 +118,37 @@ RETURN
 // Role "Team Lead"   -> table dim_team, filter:
 //     [team_lead_email] = USERPRINCIPALNAME ()
 // Role "Security Leadership" -> no filter (sees all teams)
+
+// ---------------------------------------------------------------------
+// 4. Risk exceptions (table fact_exception, from Confluence)
+//    Relationship: fact_exception[issue_key] (many) -> fact_finding[issue_key] (one)
+// ---------------------------------------------------------------------
+
+Exception Status =   // calculated column on fact_finding
+VAR ex = RELATEDTABLE ( fact_exception )
+RETURN
+    SWITCH (
+        TRUE (),
+        COUNTROWS ( FILTER ( ex, fact_exception[exception_status] = "Active" ) ) > 0, "Accepted (active)",
+        COUNTROWS ( FILTER ( ex, fact_exception[exception_status] = "Expired" ) ) > 0, "Exception expired",
+        COUNTROWS ( FILTER ( ex, fact_exception[exception_status] = "Pending" ) ) > 0, "Exception pending",
+        "No exception"
+    )
+
+Open Findings Accepted =
+CALCULATE ( [Open Findings], fact_finding[Exception Status] = "Accepted (active)" )
+
+Open Findings Without Exception =
+[Open Findings] - [Open Findings Accepted]
+
+Active Exceptions =
+CALCULATE ( COUNTROWS ( fact_exception ), fact_exception[exception_status] = "Active" )
+
+Expired Exceptions =
+CALCULATE ( COUNTROWS ( fact_exception ), fact_exception[exception_status] = "Expired" )
+
+Pending Exceptions =
+CALCULATE ( COUNTROWS ( fact_exception ), fact_exception[exception_status] = "Pending" )
+
+Exceptions Expiring in 30 Days =
+CALCULATE ( COUNTROWS ( fact_exception ), fact_exception[exception_status] = "Active", fact_exception[days_to_expiry] <= 30 )

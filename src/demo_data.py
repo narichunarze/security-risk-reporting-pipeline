@@ -6,7 +6,7 @@ findings into a real Jira project). All data is fictitious.
 from __future__ import annotations
 
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 FIELD_IDS = {
     "Severity": "customfield_10101",
@@ -103,3 +103,64 @@ class DemoJiraClient:
 
     def search(self, jql: str, fields: list[str], page_size: int = 100):
         yield from self._filter(jql)
+
+
+# ---------------------------------------------------------------- risk exceptions (Confluence)
+EXCEPTION_REASONS = [
+    "Legacy component scheduled for decommissioning; a WAF rule blocks the attack path until then.",
+    "Vendor patch not yet available; the service is only reachable from the internal network.",
+    "Fix requires a major framework upgrade planned for next quarter; monitoring alert in place.",
+    "Low exposure: the affected endpoint is behind SSO and rate limiting.",
+]
+
+
+def generate_exception_specs(open_findings: list[tuple[str, str]], today: date, seed: int = 11) -> list[dict]:
+    """Build risk-exception page specs for some open findings (key, owner_team).
+
+    The mix covers every status the report shows: active, expired, pending and rejected,
+    plus two deliberate defects (an unknown finding and a page without an expiry date).
+    """
+    rng = random.Random(seed)
+    picks = rng.sample(open_findings, min(10, len(open_findings)))
+    plan = ["Approved+", "Approved+", "Approved+", "Approved+", "Approved-", "Approved-",
+            "Pending", "Pending", "Rejected", "Approved+"]
+    specs = []
+    for (key, team), kind in zip(picks, plan):
+        approval = kind.rstrip("+-")
+        days = rng.randint(20, 150) if kind != "Approved-" else -rng.randint(5, 40)
+        specs.append({"issue_key": key, "owner_team": team or "Platform",
+                      "expires_on": (today + timedelta(days=days)).isoformat(), "approval": approval,
+                      "approver": "CISO" if approval != "Pending" else "Pending review",
+                      "justification": rng.choice(EXCEPTION_REASONS)})
+    specs.append({"issue_key": "SEC-9999", "owner_team": "Data", "expires_on": (today + timedelta(days=60)).isoformat(),
+                  "approval": "Approved", "approver": "CISO", "justification": EXCEPTION_REASONS[0]})
+    if specs:
+        specs[-2] = dict(specs[-2], expires_on="")
+    return specs
+
+
+def exception_pages(specs: list[dict]) -> list[dict]:
+    """Confluence v2 page objects (as the API returns them) for the given specs."""
+    from .exceptions import exception_page_html
+    pages = []
+    for i, s in enumerate(specs, start=1):
+        pages.append({"id": str(900000 + i), "title": f"Risk exception: {s['issue_key']}",
+                      "body": {"storage": {"value": exception_page_html(
+                          s["issue_key"], s["owner_team"], s["expires_on"], s["approval"], s["approver"],
+                          s["justification"])}},
+                      "_links": {"webui": f"/spaces/SECEX/pages/{900000 + i}"}})
+    return pages
+
+
+class DemoConfluenceClient:
+    """Serves synthetic exception pages for the demo findings."""
+
+    def __init__(self, issues: list[dict] | None = None):
+        issues = issues if issues is not None else generate_findings()
+        open_ = [(i["key"], (i["fields"].get(FIELD_IDS["Owner Team"]) or {}).get("value"))
+                 for i in issues if i["fields"]["status"]["statusCategory"]["name"] != "Done"]
+        open_ = list(dict.fromkeys(open_))
+        self._pages = exception_pages(generate_exception_specs(open_, date.today()))
+
+    def pages(self, space_key: str, page_size: int = 25):
+        yield from self._pages

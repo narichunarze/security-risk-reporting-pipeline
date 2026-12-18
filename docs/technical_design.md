@@ -18,7 +18,11 @@ Staging upsert (SQLite stg_findings) ── idempotent, keyed on issue_key
    ▼
 Star schema rebuild (src/warehouse.py) + reconciliation vs source count
    ▼
-CSV exports ──► Power BI (Power Query, DAX risk scoring, RLS)
+Confluence Cloud (SECEX space) ── GET /wiki/api/v2/spaces/{id}/pages (cursor pagination)
+   ▼
+Page Properties parser (src/exceptions.py) ──► fact_exception (snapshot) + exception checks
+   ▼
+CSV exports ──► Power BI (Power Query, DAX risk scoring, accepted vs open risk, RLS)
 ```
 
 ## Key decisions
@@ -33,8 +37,10 @@ CSV exports ──► Power BI (Power Query, DAX risk scoring, RLS)
 | Risk scoring in DAX driven by `risk_config.csv` | Weights and thresholds can be tuned by the security team without editing the model. |
 | Secrets from environment or Azure Key Vault (`DefaultAzureCredential`) | No secrets in code or config; works with a Microsoft Entra ID service principal in production. |
 
+## Why exceptions live in Confluence
+Security teams usually approve risk acceptance in a document, not in the ticket: the justification, compensating controls and approver need room. Keeping the structured fields in a Page Properties table gives people a readable page and the pipeline a stable, parseable contract. The exception table is reloaded in full every run because exception pages are few and are edited in place.
+
 ## Extending
-- **Confluence**: pull policy exception pages with `GET /wiki/api/v2/pages` and page properties, join on issue key.
 - **Microsoft Graph**: pull group memberships (`/groups/{id}/members`) to automate quarterly access-review evidence.
 - **Scanners**: add an extractor per tool (for example ZAP or Semgrep JSON output) that writes to the same staging schema.
 - **Fabric**: replace SQLite with a Lakehouse table and schedule the notebook in Data Factory.

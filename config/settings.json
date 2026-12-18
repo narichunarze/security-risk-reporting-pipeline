@@ -11,6 +11,15 @@
     "finding_source": "Finding Source",
     "owner_team": "Owner Team"
   },
+  "confluence_space_key": "SECEX",
+  "confluence_page_size": 25,
+  "exception_properties": {
+    "issue_key": "Finding",
+    "owner_team": "Owner Team",
+    "expires_on": "Expires",
+    "approval": "Approval",
+    "approver": "Approver"
+  },
   "sla_days_by_severity": {
     "Critical": 7,
     "High": 30,

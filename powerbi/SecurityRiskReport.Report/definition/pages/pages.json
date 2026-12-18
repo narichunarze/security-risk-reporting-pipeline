@@ -3,7 +3,8 @@
   "pageOrder": [
     "ExecOverview",
     "FindingsDetail",
+    "RiskExceptions",
     "DataQuality"
   ],
-  "activePageName": "ExecOverview"
+  "activePageName": "RiskExceptions"
 }

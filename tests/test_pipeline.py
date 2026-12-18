@@ -92,3 +92,45 @@ def test_quality_checks_flag_defects():
     assert status["duplicate_issue_keys_in_batch"] == "WARN"
     assert status["missing_severity"] == "FAIL"
     assert status["cvss_out_of_range"] == "FAIL"
+
+
+def test_page_properties_are_parsed():
+    from src.exceptions import exception_page_html, parse_page_properties
+    html = exception_page_html("SEC-7", "Payments", "2027-01-31", "Approved", "CISO", "Reason")
+    props = parse_page_properties(html)
+    assert props["Finding"] == "SEC-7" and props["Expires"] == "2027-01-31" and props["Approval"] == "Approved"
+
+
+def test_confluence_pagination_follows_cursor():
+    from src.confluence_client import ConfluenceClient
+    session = FakeSession([
+        FakeResponse({"results": [{"id": "1"}]}),  # space lookup
+        FakeResponse({"results": [{"id": "10"}, {"id": "11"}], "_links": {"next": "/wiki/api/v2/spaces/1/pages?cursor=abc"}}),
+        FakeResponse({"results": [{"id": "12"}], "_links": {}}),
+    ])
+    client = ConfluenceClient("https://x.atlassian.net", "a@b.c", "tok", session=session)
+    assert [p["id"] for p in client.pages("SECEX")] == ["10", "11", "12"]
+
+
+def test_exception_status_rules():
+    from datetime import date
+    from src.exceptions import exception_status
+    today = date(2026, 12, 17)
+    assert exception_status({"approval": "Approved", "expires_on": "2027-01-01"}, today) == "Active"
+    assert exception_status({"approval": "Approved", "expires_on": "2026-12-01"}, today) == "Expired"
+    assert exception_status({"approval": "Pending", "expires_on": "2027-01-01"}, today) == "Pending"
+    assert exception_status({"approval": "Rejected", "expires_on": "2027-01-01"}, today) == "Rejected"
+    assert exception_status({"approval": "Approved", "expires_on": None}, today) == "Incomplete"
+
+
+def test_demo_run_loads_exceptions_and_flags_defects(workdir):
+    from src.demo_data import DemoConfluenceClient
+    issues = generate_findings(60)
+    result = pipeline.run(client=DemoJiraClient(issues), confluence_client=DemoConfluenceClient(issues), root=workdir)
+    assert result["exceptions"] == 11
+    conn = sqlite3.connect(workdir / "data" / "warehouse.db")
+    statuses = {s for (s,) in conn.execute("SELECT DISTINCT exception_status FROM fact_exception")}
+    assert {"Active", "Expired", "Pending", "Rejected"} <= statuses
+    dq = dict(conn.execute("SELECT check_name, status FROM dq_results"))
+    assert dq["exception_unknown_finding"] == "FAIL" and dq["exception_missing_properties"] == "FAIL"
+    assert (workdir / "data" / "exports" / "fact_exception.csv").exists()

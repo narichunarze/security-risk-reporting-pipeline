@@ -45,6 +45,14 @@ table fact_finding
 		formatString: 0
 		lineageTag: 085ce603-7035-45d8-9909-bf076de1a0f7
 
+	measure 'Open Findings Accepted' = CALCULATE ( [Open Findings], fact_finding[Exception Status] = "Accepted (active)" )
+		formatString: 0
+		lineageTag: b147f7b6-97b4-4c62-8ce6-93ea828e5d75
+
+	measure 'Open Findings Without Exception' = [Open Findings] - [Open Findings Accepted]
+		formatString: 0
+		lineageTag: f74ff051-54ba-400b-86da-d7f27a6ff6b9
+
 	column issue_key
 		dataType: string
 		lineageTag: 45addfc1-532d-4100-b960-30307d051c7d
@@ -228,6 +236,21 @@ table fact_finding
 		lineageTag: 4d9486a5-3f1a-4043-9025-c27d144c0b47
 		summarizeBy: none
 		sortByColumn: 'Risk Band Order'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Exception Status' =
+			VAR ex = RELATEDTABLE ( fact_exception )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        COUNTROWS ( FILTER ( ex, fact_exception[exception_status] = "Active" ) ) > 0, "Accepted (active)",
+			        COUNTROWS ( FILTER ( ex, fact_exception[exception_status] = "Expired" ) ) > 0, "Exception expired",
+			        COUNTROWS ( FILTER ( ex, fact_exception[exception_status] = "Pending" ) ) > 0, "Exception pending",
+			        "No exception"
+			    )
+		lineageTag: ba1f8332-25d0-474b-aa23-77051dcabbe6
+		summarizeBy: none
 
 		annotation SummarizationSetBy = Automatic
 

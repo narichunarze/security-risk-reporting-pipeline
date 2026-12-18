@@ -21,6 +21,23 @@ All tables are produced by `src/warehouse.py` and exported to `data/exports/*.cs
 | Risk Score (DAX column) | number | 0-100 weighted score, see Metric definitions. |
 | Risk Band (DAX column) | text | Critical / High / Medium / Low from the thresholds in risk_config. |
 
+## fact_exception (grain: one row per risk-exception page in Confluence)
+| Column | Type | Description |
+|---|---|---|
+| page_id | text | Confluence page id. Primary key. |
+| issue_key | text | Jira finding the exception covers (page property `Finding`). Relates to fact_finding[issue_key]. |
+| title | text | Page title. |
+| owner_team | text | Page property `Owner Team`. |
+| approval | text | Page property `Approval`: Approved, Pending or Rejected. |
+| approver | text | Page property `Approver`. |
+| expires_on | date | Page property `Expires` (yyyy-mm-dd). |
+| exception_status | text | Active (approved, not expired), Expired, Pending, Rejected, or Incomplete (approved but without an expiry date, so not counted as accepted risk), computed on the run date. |
+| is_active / is_expired | 0/1 | Flags derived from exception_status. |
+| days_to_expiry | int | Days from the run date to expires_on (negative once expired). |
+| page_url | text | Link to the Confluence page. |
+
+The table is a full snapshot of the space on every run. `fact_finding[Exception Status]` (DAX column) summarises it per finding: Accepted (active), Exception expired, Exception pending or No exception.
+
 ## Dimensions
 | Table | Columns | Notes |
 |---|---|---|
@@ -44,6 +61,10 @@ All tables are produced by `src/warehouse.py` and exported to `data/exports/*.cs
 | Open Findings | Findings whose status category is not Done. |
 | SLA Compliance % | Findings with sla_breached = 0 / all findings in context. |
 | MTTR (days) | Average resolution_days, filtered by resolution date. |
+| Open Findings Accepted | Open findings with an active (approved, unexpired) exception. |
+| Open Findings Without Exception | Open Findings minus Open Findings Accepted: the risk nobody has accepted. |
+| Active / Expired / Pending Exceptions | Count of exception pages by status. |
+| Exceptions Expiring in 30 Days | Active exceptions with days_to_expiry ≤ 30. |
 | Open Backlog (as of date) | Findings created on or before a date and not resolved by then. |
 
 ## Source mapping (Jira Cloud)
@@ -56,5 +77,13 @@ All tables are produced by `src/warehouse.py` and exported to `data/exports/*.cs
 | finding_source | custom field `Finding Source` (select list) |
 | owner_team | custom field `Owner Team` (select list) |
 | status, status_category, created, updated, resolved | standard fields `status`, `created`, `updated`, `resolutiondate` |
+
+## Source mapping (Confluence Cloud)
+| Warehouse column | Confluence source |
+|---|---|
+| page_id, title, page_url | page `id`, `title`, `_links.webui` (GET /wiki/api/v2/spaces/{id}/pages, body-format=storage) |
+| issue_key, owner_team, expires_on, approval, approver | rows of the Page Properties (`details`) macro: Finding, Owner Team, Expires, Approval, Approver |
+
+The property names are configurable in `exception_properties` in `config/settings.json`.
 
 Custom field ids differ per Jira site; the pipeline resolves them by display name through `GET /rest/api/3/field`.

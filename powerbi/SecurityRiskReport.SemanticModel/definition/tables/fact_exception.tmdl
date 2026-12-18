@@ -1,0 +1,140 @@
+table fact_exception
+	lineageTag: bc9a7ce5-2e90-453a-b4b2-2e5388c38ef2
+
+	measure 'Active Exceptions' = CALCULATE ( COUNTROWS ( fact_exception ), fact_exception[exception_status] = "Active" )
+		formatString: 0
+		lineageTag: faaa612d-abd7-4c54-b379-d0605293a53b
+
+	measure 'Expired Exceptions' = CALCULATE ( COUNTROWS ( fact_exception ), fact_exception[exception_status] = "Expired" )
+		formatString: 0
+		lineageTag: b1434216-eb31-490e-9d3b-ddac9c447718
+
+	measure 'Pending Exceptions' = CALCULATE ( COUNTROWS ( fact_exception ), fact_exception[exception_status] = "Pending" )
+		formatString: 0
+		lineageTag: a14f96a5-d1c4-4e37-a52e-99dc42100e5e
+
+	measure 'Exceptions Expiring in 30 Days' = CALCULATE ( COUNTROWS ( fact_exception ), fact_exception[exception_status] = "Active", fact_exception[days_to_expiry] <= 30 )
+		formatString: 0
+		lineageTag: 3181b95e-9821-4ed7-9a45-f07023f861ad
+
+	column page_id
+		dataType: string
+		lineageTag: e8c3f3cf-4fb1-43c8-97fc-4e8ef20b8958
+		summarizeBy: none
+		sourceColumn: page_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column issue_key
+		dataType: string
+		lineageTag: 47226936-4634-4b2a-9664-240dfe5a4869
+		summarizeBy: none
+		sourceColumn: issue_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column title
+		dataType: string
+		lineageTag: 349a2c7f-0d0d-4fc0-a289-9bfe15a65df0
+		summarizeBy: none
+		sourceColumn: title
+
+		annotation SummarizationSetBy = Automatic
+
+	column owner_team
+		dataType: string
+		lineageTag: 0c0ce8e2-cbed-4db0-95d2-197207ce4b85
+		summarizeBy: none
+		sourceColumn: owner_team
+
+		annotation SummarizationSetBy = Automatic
+
+	column approval
+		dataType: string
+		lineageTag: 87722ee1-cdf1-4f80-b263-509f9b51beee
+		summarizeBy: none
+		sourceColumn: approval
+
+		annotation SummarizationSetBy = Automatic
+
+	column approver
+		dataType: string
+		lineageTag: 5c54202d-38e7-4e2e-a051-a9a2b1fb99fb
+		summarizeBy: none
+		sourceColumn: approver
+
+		annotation SummarizationSetBy = Automatic
+
+	column expires_on
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: b8a54e17-54e9-47a1-ac64-853761079b5d
+		summarizeBy: none
+		sourceColumn: expires_on
+
+		variation Variation
+			isDefault
+			relationship: 99847cf0-8c79-4a9f-82b0-ff8122747a27
+			defaultHierarchy: LocalDateTable_d9b066cf-dc87-402a-93b7-6a7f54cb7fc1.'Jerarquía de fechas'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column exception_status
+		dataType: string
+		lineageTag: 2c0f72fd-7040-4451-ab04-9ce020f8e54d
+		summarizeBy: none
+		sourceColumn: exception_status
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_active
+		dataType: int64
+		formatString: 0
+		lineageTag: e82f6130-fcc0-4962-9f53-9c6583850e4c
+		summarizeBy: sum
+		sourceColumn: is_active
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_expired
+		dataType: int64
+		formatString: 0
+		lineageTag: 4d29ed96-36a5-4452-a6f4-6b0d10ec4b6c
+		summarizeBy: sum
+		sourceColumn: is_expired
+
+		annotation SummarizationSetBy = Automatic
+
+	column days_to_expiry
+		dataType: int64
+		formatString: 0
+		lineageTag: b11d614b-40e7-4f2d-8e98-00a178f59660
+		summarizeBy: sum
+		sourceColumn: days_to_expiry
+
+		annotation SummarizationSetBy = Automatic
+
+	column page_url
+		dataType: string
+		lineageTag: 74da1b48-69e6-458c-b32f-1974da813ed4
+		dataCategory: WebUrl
+		summarizeBy: none
+		sourceColumn: page_url
+
+		annotation SummarizationSetBy = Automatic
+
+	partition fact_exception = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(ExportFolder & "fact_exception.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Cleaned = Table.ReplaceValue(Promoted, "", null, Replacer.ReplaceValue, Table.ColumnNames(Promoted)),
+				    Typed = Table.TransformColumnTypes(Cleaned, {{"page_id", type text}, {"issue_key", type text}, {"title", type text}, {"owner_team", type text}, {"approval", type text}, {"approver", type text}, {"expires_on", type date}, {"exception_status", type text}, {"is_active", Int64.Type}, {"is_expired", Int64.Type}, {"days_to_expiry", Int64.Type}, {"page_url", type text}}, "en-US")
+				in
+				    Typed
+
+	annotation PBI_ResultType = Table
+

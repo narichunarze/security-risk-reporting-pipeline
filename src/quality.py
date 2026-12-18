@@ -41,6 +41,24 @@ def check_batch(records: list[dict]) -> tuple[list[dict], list[tuple]]:
     return deduped, results
 
 
+def check_exceptions(records: list[dict], known_issue_keys: set[str]) -> list[tuple]:
+    """Validate risk-exception pages read from Confluence."""
+    from .exceptions import APPROVALS
+    results = []
+    missing = [r["page_id"] for r in records if not (r.get("issue_key") and r.get("expires_on") and r.get("approval"))]
+    results.append(("exception_missing_properties", "FAIL" if missing else "PASS", len(missing),
+                    "page ids: " + ", ".join(missing[:10]) if missing else ""))
+    bad_approval = [r["page_id"] for r in records if r.get("approval") and r["approval"] not in APPROVALS]
+    results.append(("exception_invalid_approval", "FAIL" if bad_approval else "PASS", len(bad_approval),
+                    ", ".join(bad_approval[:10])))
+    unknown = [r["issue_key"] for r in records if r.get("issue_key") and r["issue_key"] not in known_issue_keys]
+    results.append(("exception_unknown_finding", "FAIL" if unknown else "PASS", len(unknown), ", ".join(unknown[:10])))
+    counts = Counter(r["issue_key"] for r in records if r.get("issue_key"))
+    dupes = [k for k, n in counts.items() if n > 1]
+    results.append(("exception_duplicate_finding", "WARN" if dupes else "PASS", len(dupes), ", ".join(dupes[:10])))
+    return results
+
+
 def reconcile(conn: sqlite3.Connection, source_count: int) -> tuple:
     """Compare the number of findings in the source project with the warehouse."""
     loaded = conn.execute("SELECT COUNT(*) FROM stg_findings").fetchone()[0]

@@ -151,7 +151,31 @@ def build_star(conn: sqlite3.Connection, sla_days: dict[str, int], teams_csv: st
     log.info("Star schema rebuilt: %d facts, %d dates", len(facts), len(dates))
 
 
-EXPORT_TABLES = ["fact_finding", "dim_severity", "dim_status", "dim_asset", "dim_team", "dim_date",
+def build_exceptions(conn: sqlite3.Connection, records: list[dict], as_of: date | None = None) -> None:
+    """Rebuild fact_exception from the current Confluence pages (a full snapshot every run)."""
+    from .exceptions import exception_status
+    as_of = as_of or date.today()
+    conn.executescript("""
+        DROP TABLE IF EXISTS fact_exception;
+        CREATE TABLE fact_exception (
+            page_id TEXT PRIMARY KEY, issue_key TEXT, title TEXT, owner_team TEXT, approval TEXT,
+            approver TEXT, expires_on TEXT, exception_status TEXT, is_active INTEGER, is_expired INTEGER,
+            days_to_expiry INTEGER, page_url TEXT
+        );
+    """)
+    rows = []
+    for r in records:
+        st = exception_status(r, as_of)
+        days = (date.fromisoformat(r["expires_on"]) - as_of).days if r.get("expires_on") else None
+        rows.append((r["page_id"], r.get("issue_key"), r.get("title"), r.get("owner_team"), r.get("approval"),
+                     r.get("approver"), r.get("expires_on"), st, int(st == "Active"), int(st == "Expired"),
+                     days, r.get("page_url")))
+    conn.executemany(f"INSERT INTO fact_exception VALUES ({','.join('?' * 12)})", rows)
+    conn.commit()
+    log.info("Risk exceptions loaded: %d", len(rows))
+
+
+EXPORT_TABLES = ["fact_finding", "fact_exception", "dim_severity", "dim_status", "dim_asset", "dim_team", "dim_date",
                  "dq_results", "etl_runs"]
 
 

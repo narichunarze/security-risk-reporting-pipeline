@@ -23,3 +23,12 @@ relationship ad23078a-cd67-49d3-aa87-e01f41e90f07
 	fromColumn: fact_finding.resolved_date_key
 	toColumn: dim_date.date_key
 
+relationship 5edc33e1-495f-47ec-bde0-41a67495f140
+	fromColumn: fact_exception.issue_key
+	toColumn: fact_finding.issue_key
+
+relationship 99847cf0-8c79-4a9f-82b0-ff8122747a27
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_exception.expires_on
+	toColumn: LocalDateTable_d9b066cf-dc87-402a-93b7-6a7f54cb7fc1.Date
+

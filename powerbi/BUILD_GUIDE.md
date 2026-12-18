@@ -1,7 +1,7 @@
 # Power BI build guide
 
 ## Ready-made project
-Open `powerbi/SecurityRiskReport.pbip` instead of building from scratch. It already has the model, measures, RLS roles and the three pages. To switch between real Jira data and the demo data, use Transform data > Edit parameters > `ExportFolder`: `...\data\exports\` (Jira) or `...\data\demo\exports\` (demo, 9 months of history), then Apply changes.
+Open `powerbi/SecurityRiskReport.pbip` instead of building from scratch. It already has the model, measures, RLS roles and the four pages (executive overview, findings detail, risk exceptions, data quality). To switch between real Jira data and the demo data, use Transform data > Edit parameters > `ExportFolder`: `...\data\exports\` (Jira) or `...\data\demo\exports\` (demo, 9 months of history), then Apply changes.
 
 The `.pbix` is built in Power BI Desktop (Windows) from the CSV exports. Follow these steps once; afterwards a refresh picks up every new pipeline run.
 
